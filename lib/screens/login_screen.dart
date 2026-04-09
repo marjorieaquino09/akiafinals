@@ -1,8 +1,11 @@
-import 'package:akia/provider/auth_provider.dart';
+import 'package:akia/constants/hive_constant.dart';
+import 'package:akia/models/user_model.dart';
+import 'package:akia/screens/register_screen.dart';
+import 'package:akia/screens/home_screen.dart'; // DAGDAG: Import para sa HomeScreen
+import 'package:akia/provider/auth_provider.dart'; // DAGDAG: Import para sa AuthProvider
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'register_screen.dart';
+import 'package:hive/hive.dart';
+import 'package:provider/provider.dart'; // DAGDAG: Import para sa Provider
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,113 +15,121 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passController = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
 
-  @override
-  void initState() {
-    initPrefs();
-    super.initState();
+  void _login() async {
+    String email = _email.text.trim().toLowerCase();
+    String password = _password.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      _showError("Pakisagutan ang lahat ng fields.");
+      return;
+    }
+
+    var box = Hive.box(userHiveBox);
+    var userData = box.get(email);
+
+    if (userData != null) {
+      User user = User.fromMap(Map<String, dynamic>.from(userData));
+
+      if (user.password == password) {
+        // SUCCESS LOGIN
+        
+        // --- DAGDAG NA SYNC LOGIC ---
+        // 1. I-set ang email sa AuthProvider para ma-load ang tasks sa HomeScreen
+        context.read<AuthProvider>().login(email, password); 
+        
+        _showError("Login Successful!");
+
+        // 2. Navigator papunta sa HomeScreen (pushReplacement para hindi na makabalik sa login)
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const HomeScreen()),
+          );
+        }
+        // ----------------------------
+
+      } else {
+        _showError("Mali ang iyong password.");
+      }
+    } else {
+      _showError("Hindi mahanap ang account na ito.");
+    }
   }
 
-  bool? isLoggedIn = false;
-
-  Future<void> initPrefs() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final log = prefs.getBool('isLoggedIn');
-
-    setState(() {
-      isLoggedIn = log;
-    });
+  void _showError(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFB59996),
-      body: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text("Hey there!", style: TextStyle(fontSize: 18)),
-                const Text(
-                  "Let's Get\nStarted!",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 80),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "Welcome Back",
+                style: TextStyle(
+                  fontSize: 32, 
+                  fontWeight: FontWeight.bold, 
+                  color: Colors.white
                 ),
-                const SizedBox(height: 40),
-                _iconField(
-                  hint: "Email",
-                  icon: Icons.email,
-                  controller: _emailController,
-                ),
-                const SizedBox(height: 15),
-                _iconField(
-                  hint: "Password",
-                  icon: Icons.lock,
-                  controller: _passController,
-                  isPass: true,
-                ),
-                const SizedBox(height: 30),
-                _fullButton("Create Account", () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const RegisterScreen(),
-                    ),
-                  );
-                }),
-                const Padding(padding: EdgeInsets.all(8.0), child: Text("Or")),
-                _fullButton("Log in", () async {
-                  final auth = Provider.of<AuthProvider>(
-                    context,
-                    listen: false,
-                  );
-                  bool success = await auth.login(
-                    _emailController.text,
-                    _passController.text,
-                  );
-
-                  if (!success) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          "Invalid Credentials (Not found in Hive)",
-                        ),
-                      ),
+              ),
+              const SizedBox(height: 40),
+              _labelField("Email Address", _email),
+              _labelField("Password", _password, isPass: true),
+              const SizedBox(height: 20),
+              _fullButton("Login", _login),
+              const SizedBox(height: 20),
+              Center(
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const RegisterScreen()),
                     );
-                  }
-                }),
-              ],
-            ),
+                  },
+                  child: const Text(
+                    "No account? Sign Up here",
+                    style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _iconField({
-    required String hint,
-    required IconData icon,
-    required TextEditingController controller,
-    bool isPass = false,
-  }) {
-    return TextField(
-      controller: controller,
-      obscureText: isPass,
-      decoration: InputDecoration(
-        hintText: hint,
-        prefixIcon: Icon(icon, color: Colors.black),
-        filled: true,
-        fillColor: Colors.white.withOpacity(0.4),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide.none,
+  Widget _labelField(String label, TextEditingController ctrl, {bool isPass = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        const SizedBox(height: 5),
+        TextField(
+          controller: ctrl,
+          obscureText: isPass,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: Colors.white.withOpacity(0.4),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(20),
+              borderSide: BorderSide.none,
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: 15),
+      ],
     );
   }
 
@@ -129,10 +140,14 @@ class _LoginScreenState extends State<LoginScreen> {
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF6B5ED7),
-          shape: StadiumBorder(),
+          shape: const StadiumBorder(),
+          elevation: 0,
         ),
         onPressed: action,
-        child: Text(text, style: const TextStyle(color: Colors.white)),
+        child: Text(
+          text, 
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)
+        ),
       ),
     );
   }

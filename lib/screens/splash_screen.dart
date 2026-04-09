@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'package:akia/screens/register_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:akia/screens/home_screen.dart';
+import 'package:akia/screens/login_screen.dart'; 
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -30,25 +31,27 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _navigateToNext() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+    // 1. Initialize SharedPreferences
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
     bool isFirstTime = prefs.getBool('isFirstTime') ?? true;
 
+    // 2. Konting delay para makita ang ganda ng splash mo
     await Future.delayed(const Duration(seconds: 3));
 
     if (!mounted) return;
 
+    // 3. Kung first time, i-save na natin na tapos na ang intro
     if (isFirstTime) {
       await prefs.setBool('isFirstTime', false);
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
-      );
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
-      );
     }
+    
+    // 4. NAVIGATION LOGIC:
+    // Imbes na RegisterScreen, dalahin natin sa LoginScreen.
+    // Dahil sa main.dart, automatic naman silang ililipat sa HomeScreen kung naka-save na ang login nila.
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const RegisterScreen()),
+    );
   }
 
   @override
@@ -60,9 +63,10 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFB59996),
+      backgroundColor: const Color(0xFFB59996), // Your aesthetic brown/taupe color
       body: Stack(
         children: [
+          // Decorative Background Circles
           _buildCircle(
             top: -50,
             right: -50,
@@ -75,13 +79,15 @@ class _SplashScreenState extends State<SplashScreen>
             size: 350,
             color: const Color(0xFF635351),
           ),
-
+          
+          // Main Content
           Center(
             child: FadeTransition(
               opacity: _fadeAnimation,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  // Logo Container
                   Container(
                     height: 120,
                     width: 120,
@@ -97,6 +103,8 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                   const SizedBox(height: 24),
+                  
+                  // App Name
                   const Text(
                     "AKIA",
                     style: TextStyle(
@@ -107,6 +115,8 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                   const SizedBox(height: 8),
+                  
+                  // Tagline
                   Text(
                     "Master your day",
                     style: TextStyle(
@@ -119,15 +129,16 @@ class _SplashScreenState extends State<SplashScreen>
               ),
             ),
           ),
-
+          
+          // Loading Indicator sa baba
           Positioned(
             bottom: 50,
             left: 0,
             right: 0,
             child: Center(
               child: SizedBox(
-                width: 40,
-                height: 40,
+                width: 30,
+                height: 30,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
@@ -142,6 +153,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Helper widget para sa circles
   Widget _buildCircle({
     double? top,
     double? bottom,

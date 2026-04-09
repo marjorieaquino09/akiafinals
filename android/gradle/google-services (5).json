@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "626244137123",
+    "project_id": "akia-02",
+    "storage_bucket": "akia-02.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:626244137123:android:158fde58dec33f9f8bcf16",
+        "android_client_info": {
+          "package_name": "com.example.akia"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC8ckTPsGzcmYhb5eWUhF76LP-Waa7Q41o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
