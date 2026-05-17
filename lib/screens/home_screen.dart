@@ -6,6 +6,7 @@ import 'package:akia/provider/task_provider.dart';
 import 'package:akia/screens/add_task_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -28,8 +29,6 @@ class _HomeScreenState extends State<HomeScreen> {
       final userEmail = context.read<AuthProvider>().currentUser;
       if (userEmail != null) {
         context.read<TaskProvider>().loadTasks(userEmail);
-      } else {
-        print("No user logged in, cannot load tasks.");
       }
     });
   }
@@ -37,12 +36,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final yesterday = now.subtract(const Duration(days: 1));
     final tasks = context.watch<TaskProvider>().tasks;
 
     final todayTasks = tasks.where((t) => isSameDay(t.dueDate, now)).toList();
-    final yesterdayTasks = tasks
-        .where((t) => isSameDay(t.dueDate, yesterday))
+
+    final upcomingTasks = tasks
+        .where((t) => t.dueDate.isAfter(now) && !isSameDay(t.dueDate, now))
         .toList();
 
     return DefaultTabController(
@@ -70,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         body: Stack(
           children: [
+            // Background Design
             Positioned(
               bottom: 0,
               left: 0,
@@ -105,8 +105,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     Expanded(
                       child: TabBarView(
                         children: [
-                          _buildTaskList(todayTasks),
-                          _buildTaskList(yesterdayTasks),
+                          _buildTaskList(todayTasks, "No tasks for today."),
+                          _buildTaskList(upcomingTasks, "No upcoming tasks."),
                         ],
                       ),
                     ),
@@ -138,23 +138,28 @@ class _HomeScreenState extends State<HomeScreen> {
         dividerColor: Colors.transparent,
         tabs: const [
           Tab(text: "Today"),
-          Tab(text: "Yesterday"),
+          Tab(text: "Upcoming"),
         ],
       ),
     );
   }
 
-  Widget _buildTaskList(List<Task> filteredTasks) {
+  Widget _buildTaskList(List<Task> filteredTasks, String emptyMessage) {
     if (filteredTasks.isEmpty) {
-      return const Center(
-        child: Text("No tasks found.", style: TextStyle(color: Colors.white70)),
+      return Center(
+        child: Text(
+          emptyMessage,
+          style: const TextStyle(color: Colors.white70),
+        ),
       );
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 100),
       itemCount: filteredTasks.length,
-      itemBuilder: (context, index) =>
-          _buildDismissibleTaskCard(filteredTasks[index], index),
+      itemBuilder: (context, index) {
+        final task = filteredTasks[index];
+        return _buildDismissibleTaskCard(task, index);
+      },
     );
   }
 
@@ -162,30 +167,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final userEmail = context.read<AuthProvider>().currentUser ?? "";
 
     return Dismissible(
-      key: Key(task.title + task.dueDate.toString()),
+      key: UniqueKey(),
       direction: DismissDirection.endToStart,
-      confirmDismiss: (direction) async {
-        return await showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text("Delete Task?"),
-            content: const Text("Are you sure you want to remove this task?"),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text("Cancel"),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text(
-                  "Delete",
-                  style: TextStyle(color: Colors.red),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
       onDismissed: (direction) {
         context.read<TaskProvider>().deleteTask(userEmail, index);
         ScaffoldMessenger.of(
@@ -244,7 +227,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   Text(
-                    "Due: ${task.dueDate.day}/${task.dueDate.month}/${task.dueDate.year}",
+                    DateFormat('MMM dd, yyyy | hh:mm a').format(task.dueDate),
                     style: const TextStyle(color: Colors.black87, fontSize: 13),
                   ),
                 ],
@@ -311,10 +294,16 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 20),
               _detailRow(
                 Icons.calendar_today,
-                "Date",
-                "${task.dueDate.day}/${task.dueDate.month}/${task.dueDate.year}",
+                "Schedule",
+                DateFormat('EEEE, MMM dd, yyyy').format(task.dueDate),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 10),
+              _detailRow(
+                Icons.access_time,
+                "Time",
+                DateFormat('hh:mm a').format(task.dueDate),
+              ),
+              const SizedBox(height: 10),
               _detailRow(Icons.timer_outlined, "Duration", task.duration),
               const SizedBox(height: 25),
               const Text(
@@ -329,8 +318,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 task.descriptions,
                 style: const TextStyle(color: Colors.white, fontSize: 16),
               ),
-              const SizedBox(height: 40),
-
+              const SizedBox(height: 30),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -363,8 +351,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Icon(icon, color: Colors.white54, size: 20),
         const SizedBox(width: 10),
-        Text("$label:", style: const TextStyle(color: Colors.white54)),
-        const SizedBox(width: 8),
+        Text("$label: ", style: const TextStyle(color: Colors.white54)),
         Text(
           value,
           style: const TextStyle(

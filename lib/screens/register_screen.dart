@@ -14,7 +14,6 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  // Controllers para makuha ang text mula sa UI
   final _firstName = TextEditingController();
   final _lastName = TextEditingController();
   final _email = TextEditingController();
@@ -24,9 +23,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool agreeToTerms = false;
   bool isLoading = false;
 
-  // Main Registration Logic
   void _register() async {
-    // 1. Basic Validations
     if (!agreeToTerms) {
       _showSnackBar("Dapat kang pumayag sa Terms & Conditions.");
       return;
@@ -49,8 +46,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       final auth = Provider.of<AuthProvider>(context, listen: false);
 
-      // 2. Firebase Auth Registration
-      // Ginagawa nating lowercase ang email para consistent sa login
       bool success = await auth.register(
         _email.text.trim().toLowerCase(),
         _password.text.trim(),
@@ -58,14 +53,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (success) {
-        // 3. Hive Syncing (Local Storage)
-        // Kapag pumasok na sa Firebase, i-save din ang profile details sa Hive
         User newUser = User(
           firstName: _firstName.text.trim(),
           lastName: _lastName.text.trim(),
           email: _email.text.trim().toLowerCase(),
           phoneNumber: _phone.text.trim(),
-          password: _password.text.trim(), // Optional: for local validation
+          password: _password.text.trim(),
         );
 
         var box = Hive.box(userHiveBox);
@@ -73,7 +66,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
         if (mounted) {
           _showSnackBar("Account Created Successfully!");
-          // Balik sa Login screen pagkatapos ng registration
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (context) => const LoginScreen()),
@@ -98,7 +90,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
-    // Linisin ang memory
     _firstName.dispose();
     _lastName.dispose();
     _email.dispose();
@@ -110,7 +101,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFB59996), // Coquette aesthetic background
+      backgroundColor: const Color(0xFFB59996),
       body: Stack(
         children: [
           SingleChildScrollView(
@@ -134,7 +125,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 30),
 
-                  // Input Fields
                   _labelField("First Name", _firstName),
                   _labelField("Last Name", _lastName),
                   _labelField(
@@ -149,7 +139,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   _labelField("Password", _password, isPass: true),
 
-                  // Terms and Conditions
                   Row(
                     children: [
                       Checkbox(
@@ -168,10 +157,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   const SizedBox(height: 20),
 
-                  // Sign Up Button
                   _fullButton("Sign Up", _register),
 
-                  // Navigation back to Login
                   Center(
                     child: TextButton(
                       onPressed: () {
@@ -195,7 +182,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
 
-          // Loading Overlay para hindi ma-double click ang button
           if (isLoading)
             Container(
               color: Colors.black26,
@@ -208,7 +194,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  // Reusable Component para sa TextFields
   Widget _labelField(
     String label,
     TextEditingController ctrl, {
@@ -248,14 +233,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  // Reusable Component para sa Buttons
   Widget _fullButton(String text, VoidCallback action) {
     return SizedBox(
       width: double.infinity,
       height: 50,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF6B5ED7), // Purple theme button
+          backgroundColor: const Color(0xFF6B5ED7),
           shape: const StadiumBorder(),
           elevation: 0,
         ),

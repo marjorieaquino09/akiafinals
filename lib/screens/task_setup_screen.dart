@@ -7,7 +7,13 @@ import '../enums/enums.dart';
 
 class TaskSetupScreen extends StatefulWidget {
   final String categoryName;
-  const TaskSetupScreen({super.key, required this.categoryName});
+  final DateTime selectedDateTime; 
+
+  const TaskSetupScreen({
+    super.key,
+    required this.categoryName,
+    required this.selectedDateTime, 
+  });
 
   @override
   State<TaskSetupScreen> createState() => _TaskSetupScreenState();
@@ -18,28 +24,38 @@ class _TaskSetupScreenState extends State<TaskSetupScreen> {
   String _selectedDuration = "10 mins";
 
   void _saveTask() async {
-    if (_titleController.text.isEmpty) return;
+    if (_titleController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please enter a task title")),
+      );
+      return;
+    }
 
     final auth = context.read<AuthProvider>();
     final currentUser = auth.currentUser;
 
     if (currentUser == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("No user logged in!")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("No user logged in!")),
+      );
       return;
     }
 
+    
     final newTask = Task(
       title: _titleController.text,
-      dueDate: DateTime.now(),
+      dueDate: widget.selectedDateTime, 
       descriptions: "Category: ${widget.categoryName}",
       duration: _selectedDuration,
       status: Status.pending,
     );
 
     await context.read<TaskProvider>().addTask(currentUser, newTask.toMap());
-    if (mounted) Navigator.popUntil(context, (route) => route.isFirst);
+    
+    if (mounted) {
+      
+      Navigator.popUntil(context, (route) => route.isFirst);
+    }
   }
 
   @override
@@ -49,11 +65,16 @@ class _TaskSetupScreenState extends State<TaskSetupScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFB59996),
       appBar: AppBar(
-        leading: Icon(Icons.arrow_back, color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
         backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
       body: Stack(
         children: [
+          // Background Circle
           Positioned(
             bottom: -size.height * 0.1,
             right: -size.width * 0.2,
@@ -80,7 +101,7 @@ class _TaskSetupScreenState extends State<TaskSetupScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(height: 50),
+                          const SizedBox(height: 30),
                           const Text(
                             "What’s your focus?",
                             style: TextStyle(
@@ -94,23 +115,16 @@ class _TaskSetupScreenState extends State<TaskSetupScreen> {
                           _buildTitleInput(),
 
                           const SizedBox(height: 15),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Text(
-                              "Category: ${widget.categoryName}",
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white,
+                          // Display ng Category at Date para malaman ng user
+                          Row(
+                            children: [
+                              _buildInfoChip(Icons.category, widget.categoryName),
+                              const SizedBox(width: 10),
+                              _buildInfoChip(
+                                Icons.calendar_month, 
+                                "${widget.selectedDateTime.month}/${widget.selectedDateTime.day}"
                               ),
-                            ),
+                            ],
                           ),
 
                           const SizedBox(height: 50),
@@ -148,6 +162,31 @@ class _TaskSetupScreenState extends State<TaskSetupScreen> {
                   ),
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoChip(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: Colors.white70),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: Colors.white,
             ),
           ),
         ],
@@ -210,8 +249,6 @@ class _TaskSetupScreenState extends State<TaskSetupScreen> {
     return Wrap(
       spacing: 12,
       runSpacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      runAlignment: WrapAlignment.center,
       alignment: WrapAlignment.center,
       children: [
         _buildTimeButton("10 mins"),
@@ -232,9 +269,7 @@ class _TaskSetupScreenState extends State<TaskSetupScreen> {
         height: 55,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFF4A3C3B)
-              : Colors.white.withOpacity(0.1),
+          color: isSelected ? const Color(0xFF4A3C3B) : Colors.white.withOpacity(0.1),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: isSelected ? Colors.white : Colors.white10,
@@ -270,9 +305,7 @@ class _TaskSetupScreenState extends State<TaskSetupScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF4A3C3B),
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(25),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
           fixedSize: const Size(240, 60),
           elevation: 0,
         ),

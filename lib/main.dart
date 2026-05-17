@@ -11,10 +11,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 Future<void> main() async {
-  // Siguraduhing initialized ang lahat bago tumawag ng asynchronous methods
+  
   WidgetsFlutterBinding.ensureInitialized();
 
-  // FIX: Mas matibay na Firebase check para iwas [core/duplicate-app]
+  
   try {
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(
@@ -33,12 +33,10 @@ Future<void> main() async {
     debugPrint("Firebase already initialized: $e");
   }
 
-  // Initialize Local Databases (Hive)
   await Hive.initFlutter();
   await Hive.openBox(userHiveBox);
   await Hive.openBox(taskHiveBox);
 
-  // Pagkuha ng instance ng SharedPreferences
   final SharedPreferences prefs = await SharedPreferences.getInstance();
   final bool isFirstTime = prefs.getBool('isFirstTime') ?? true;
 
@@ -61,18 +59,17 @@ class AkiaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // context.watch para mag-rebuild ang UI kapag nag-login o logout ang user
     final auth = context.watch<AuthProvider>();
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'AKIA',
-      // DITO ANG PAGBABAGO:
+
       home: isFirstTime
-          ? const SplashScreen() // Pag bago, Splash (kung saan mo iseset ang isFirstTime = false)
+          ? const SplashScreen()
           : auth.isLoggedIn
-          ? const HomeScreen() // Pag login na, Home agad
-          : const SplashScreen(), // Pag hindi login at hindi first time, diretso LoginScreen
+          ? const HomeScreen()
+          : const SplashScreen(),
     );
   }
 }

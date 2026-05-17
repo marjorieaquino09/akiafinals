@@ -1,11 +1,11 @@
 import 'package:akia/constants/hive_constant.dart';
 import 'package:akia/models/user_model.dart';
 import 'package:akia/screens/register_screen.dart';
-import 'package:akia/screens/home_screen.dart'; // DAGDAG: Import para sa HomeScreen
-import 'package:akia/provider/auth_provider.dart'; // DAGDAG: Import para sa AuthProvider
+import 'package:akia/screens/home_screen.dart'; 
+import 'package:akia/provider/auth_provider.dart'; 
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
-import 'package:provider/provider.dart'; // DAGDAG: Import para sa Provider
+import 'package:provider/provider.dart'; 
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -34,23 +34,16 @@ class _LoginScreenState extends State<LoginScreen> {
       User user = User.fromMap(Map<String, dynamic>.from(userData));
 
       if (user.password == password) {
-        // SUCCESS LOGIN
-        
-        // --- DAGDAG NA SYNC LOGIC ---
-        // 1. I-set ang email sa AuthProvider para ma-load ang tasks sa HomeScreen
         context.read<AuthProvider>().login(email, password); 
         
         _showError("Login Successful!");
 
-        // 2. Navigator papunta sa HomeScreen (pushReplacement para hindi na makabalik sa login)
         if (mounted) {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (context) => const HomeScreen()),
           );
         }
-        // ----------------------------
-
       } else {
         _showError("Mali ang iyong password.");
       }
